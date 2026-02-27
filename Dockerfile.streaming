@@ -1,0 +1,21 @@
+# Dockerfile.streaming
+FROM apache/spark:3.5.0
+
+# ↳ tell container where Spark lives
+ENV SPARK_HOME=/opt/spark
+# ↳ put Spark's bin/ on the PATH so spark-submit is found
+ENV PATH=$SPARK_HOME/bin:$PATH
+
+# copy your extra connector JARs into Spark’s existing jars folder
+COPY jars/*.jar $SPARK_HOME/jars/
+
+# copy your Python app as the spark user (UID 1001) and make it world-readable
+COPY --chown=1001:0 --chmod=644 spark_streaming_job.py /app/spark_streaming_job.py
+
+WORKDIR /app
+
+USER root
+RUN pip install --no-cache-dir prometheus_client
+USER 1001
+
+CMD ["/opt/spark/bin/spark-submit", "--jars", "/opt/spark/jars/spark-sql-kafka-0-10_2.12-3.5.0.jar,/opt/spark/jars/kafka-clients-3.5.1.jar", "/app/spark_streaming_job.py"]
